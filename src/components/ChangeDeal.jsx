@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { aiReady, draftMessage } from '../lib/ai.js';
 import { exitCost, isNumber, labelFor } from '../lib/maths.js';
-import { describeChanges, EDITABLE, FIELD_LABELS, showValue, templateMessage } from '../lib/message.js';
+import { describeChanges, EDITABLE, FIELD_LABELS, monthToCompare, showValue, templateMessage } from '../lib/message.js';
 
 export default function ChangeDeal({ terms, changed, changes, setChanges, contractType, month, monthly, noticeServed }) {
   const [draft, setDraft] = useState(null);
@@ -26,8 +26,15 @@ export default function ChangeDeal({ terms, changed, changes, setChanges, contra
   }
 
   async function write() {
-    const facts = { changes: asks, contractType, month };
-    const cost = (list) => exitCost(list, { month, monthly, noticeServed }).total;
+    const at = monthToCompare(terms, changed, { month, monthly, noticeServed });
+    const facts = { changes: asks, contractType, month: at };
+    const cost = (list) => (at === null ? null : exitCost(list, { month: at, monthly, noticeServed }).total);
+    const checked =
+      at === month
+        ? 'Its figures match the ones above.'
+        : at === null
+          ? 'Your change does not lower the exit cost, so it leaves cost out.'
+          : `Its figures are for month ${at}, where your change makes a difference.`;
     const plain = () => templateMessage({ ...facts, before: cost(terms), after: cost(changed) });
     setCopied(false);
     if (!aiReady) {
@@ -37,7 +44,7 @@ export default function ChangeDeal({ terms, changed, changes, setChanges, contra
     setBusy(true);
     try {
       const text = await draftMessage({ ...facts, before: terms, after: changed, monthly, noticeServed });
-      setDraft({ text, by: 'Written by AI. Its figures match the ones above.' });
+      setDraft({ text, by: `Written by AI. ${checked}` });
     } catch {
       setDraft({ text: plain(), by: 'The AI did not give a usable message, so this is filled in from a template.' });
     } finally {

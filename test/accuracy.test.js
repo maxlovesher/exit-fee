@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { CONTRACTS } from '../src/accuracy/contracts.js';
 import { scoreContract, summarise } from '../src/accuracy/score.js';
 import { extractTerms } from '../src/lib/extract.js';
-import { describeChanges, templateMessage, unknownFigures } from '../src/lib/message.js';
+import { describeChanges, monthToCompare, templateMessage, unknownFigures } from '../src/lib/message.js';
 import { redact } from '../src/lib/redact.js';
 
 for (const contract of CONTRACTS) {
@@ -41,4 +41,25 @@ test('the message lists the changes and invented figures are caught', () => {
   assert.match(text, /- Bond: 12 months instead of 24 months/);
   assert.deepEqual(unknownFigures(text, [280000, 230000]), []);
   assert.deepEqual(unknownFigures(`${text} That saves Rs 60,000.`, [280000, 230000]), [60000]);
+});
+
+test('the message argues from a month where the change saves money', () => {
+  const before = [{ id: 'a', kind: 'bond_fixed', amount: 120000, untilMonth: 18 }];
+  const shorter = [{ ...before[0], untilMonth: 12 }];
+  const cheaper = [{ ...before[0], amount: 60000 }];
+  const at = (after, month) => monthToCompare(before, after, { month, monthly: 45000, noticeServed: 0 });
+  assert.equal(at(shorter, 6), 12);
+  assert.equal(at(shorter, 14), 14);
+  assert.equal(at(shorter, 19), 17);
+  assert.equal(at(cheaper, 6), 6);
+  assert.equal(at([{ ...before[0], amount: 200000 }], 6), null);
+});
+
+test('the template leaves cost out when the change does not lower it', () => {
+  const text = templateMessage({
+    changes: [{ label: 'Bond', from: 'Rs 1,000', to: 'Rs 2,000' }],
+    contractType: 'job', month: null, before: null, after: null,
+  });
+  assert.doesNotMatch(text, /would cost me|null/);
+  assert.match(text, /instead of Rs 1,000\n\nPlease let me know/);
 });

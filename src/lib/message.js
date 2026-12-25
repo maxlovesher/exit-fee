@@ -1,7 +1,7 @@
 // The message asking for a better deal: what changed, a plain template, and a
 // check that the AI's version uses only figures our own code worked out.
 
-import { formatRs, isNumber, labelFor } from './maths.js';
+import { exitCost, formatRs, horizonMonths, isNumber, labelFor } from './maths.js';
 import { numbersIn } from './quotes.js';
 
 const months = (n) => `${n} month${n === 1 ? '' : 's'}`;
@@ -44,17 +44,35 @@ export function describeChanges(before, after, contractType) {
   );
 }
 
+// A shorter bond saves nothing in month 6 but a lot in month 12. Argue from the
+// chosen month if the change helps there, else the nearest month where it does.
+// Null means it never helps, so the message should not talk about cost.
+export function monthToCompare(before, after, { month, monthly, noticeServed }) {
+  const cost = (terms, m) => exitCost(terms, { month: m, monthly, noticeServed }).total;
+  const saves = (m) => cost(before, m) - cost(after, m) >= 1;
+  if (saves(month)) return month;
+  let best = null;
+  for (let m = 0; m <= horizonMonths(before, after); m += 1) {
+    if (saves(m) && (best === null || Math.abs(m - month) < Math.abs(best - month))) best = m;
+  }
+  return best;
+}
+
 export function templateMessage({ changes, contractType, month, before, after }) {
   const doc = contractType === 'rental' ? 'agreement' : 'offer';
   const asks = changes.map((c) => `- ${c.label}: ${c.to} instead of ${c.from}`).join('\n');
+  const cost =
+    month === null
+      ? ''
+      : `
+As written, leaving after ${months(month)} would cost me ${formatRs(before)}. With ${changes.length === 1 ? 'this change' : 'these changes'} it would be ${formatRs(after)}, which I would be comfortable with.
+`;
   return `Hello,
 
 Thank you for sharing the ${doc}. I have read it carefully and would like to go ahead. Before I sign, could we discuss ${changes.length === 1 ? 'one change' : 'these changes'}?
 
 ${asks}
-
-As written, leaving after ${months(month)} would cost me ${formatRs(before)}. With ${changes.length === 1 ? 'this change' : 'these changes'} it would be ${formatRs(after)}, which I would be comfortable with.
-
+${cost}
 Please let me know if this works for you.
 
 Thank you,

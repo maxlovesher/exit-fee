@@ -184,7 +184,7 @@ export async function draftMessage({ before, after, changes, contractType, month
     let result = await chat.sendMessage(`Write a short, polite message from ${who}, asking for these changes before signing:
 ${changes.map((c) => `- ${c.label}: from ${c.from} to ${c.to}`).join('\n')}
 
-First call compare for month ${month} and use its figures. Never work out a figure yourself.
+${month === null ? 'Do not mention what leaving would cost.' : `First call compare for month ${month} and use its figures for that month. Never work out a figure yourself.`}
 Under 120 words, plain English, warm but direct. Say they want to go ahead. Do not mention laws, courts or whether a clause is valid, and do not threaten. Do not invent facts about them. End with [Your name]. Return only the message, with no subject line.`);
 
     for (let turn = 0; turn < 4; turn += 1) {
