@@ -77,6 +77,11 @@ function checkTerm(raw, contract) {
     term[field] = value;
   }
   if (term.amount !== undefined) delete term.monthsOfPay;
+  // "Within 180 days" is an end date, unless the term is a notice period.
+  if (term.kind !== 'notice' && term.days !== undefined) {
+    if (term.kind !== 'fixed_deduction') term.untilMonth ??= term.days === 365 ? 12 : term.days / 30;
+    delete term.days;
+  }
   return { term };
 }
 
@@ -98,13 +103,13 @@ export function checkAnswer(raw, contract) {
   return { terms, rejected, monthly };
 }
 
-function dedupe(terms) {
-  const seen = new Set();
-  return terms.filter((t) => {
-    const key = [t.kind, ...FIGURES.map((f) => t[f] ?? '')].join('|') + t.spans[0].start;
-    return !seen.has(key) && seen.add(key);
-  });
-}
+const sameFigures = (a, b) => a.kind === b.kind && FIGURES.every((f) => a[f] === b[f]);
+const overlap = (a, b) => a.spans.some((x) => b.spans.some((y) => x.start < y.end && y.start < x.end));
+
+// The same cost quoted from the same clause twice is one cost. Two equal
+// charges in different clauses are both kept.
+const dedupe = (terms) =>
+  terms.filter((t, i) => !terms.slice(0, i).some((u) => sameFigures(t, u) && overlap(t, u)));
 
 // askModel(prompt) -> parsed JSON. Passed in, so tests can use a fake one.
 export async function extractTerms(contract, askModel) {
@@ -120,11 +125,13 @@ export async function extractTerms(contract, askModel) {
   if (rejected.length) {
     try {
       const second = checkAnswer(await askModel(buildRetryPrompt(contract, rejected)), contract);
-      fixedOnRetry = second.terms.length;
-      terms = [...terms, ...second.terms];
+      // The retry should only return fixes, but sometimes repeats everything.
+      const fixes = dedupe(second.terms).filter((t) => !terms.some((u) => sameFigures(t, u)));
+      fixedOnRetry = fixes.length;
+      terms = [...terms, ...fixes];
       monthly ??= second.monthly;
       // Still wrong: whatever failed the first time and has no fixed version now.
-      const fixedKinds = second.terms.map((t) => t.kind);
+      const fixedKinds = fixes.map((t) => t.kind);
       rejected = rejected.filter((r) => {
         const i = fixedKinds.indexOf(r.raw?.kind);
         if (i === -1) return true;

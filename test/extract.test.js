@@ -55,6 +55,30 @@ test('a term that fails twice is dropped and reported', async () => {
   assert.deepEqual(result.dropped, [{ kind: 'joining_bonus', reason: 'The quoted sentence is not in the contract.' }]);
 });
 
+test('a retry that repeats good terms does not count them twice', async () => {
+  const fixed = { ...wrongFigure, amount: 100000 };
+  const { ask } = fake({ contractType: 'job', terms: [good, wrongFigure] }, { contractType: 'job', terms: [good, fixed, fixed] });
+  const result = await extractTerms(contract, ask);
+  assert.deepEqual(result.terms.map((t) => t.kind), ['notice', 'bond_fixed']);
+  assert.equal(result.fixedOnRetry, 1);
+});
+
+test('equal charges in different clauses are both kept', async () => {
+  const text = 'A cleaning charge of Rs 1,000 applies on exit. A painting charge of Rs 1,000 applies on exit.';
+  const charge = (quote) => ({ kind: 'fixed_deduction', amount: 1000, quotes: [quote] });
+  const terms = [charge('A cleaning charge of Rs 1,000 applies on exit.'), charge('A painting charge of Rs 1,000 applies on exit.')];
+  assert.equal((await extractTerms(text, async () => ({ terms }))).terms.length, 2);
+});
+
+test('an end date given in days becomes months', async () => {
+  const text = 'The discount of Rs 7,000 is reversed if you leave within 180 days.';
+  const { terms } = await extractTerms(text, async () => ({
+    terms: [{ kind: 'joining_bonus', amount: 7000, days: 180, quotes: [text] }],
+  }));
+  assert.equal(terms[0].untilMonth, 6);
+  assert.equal(terms[0].days, undefined);
+});
+
 test('a failed retry keeps the terms that passed', async () => {
   const { ask } = fake({ contractType: 'job', terms: [good, invented] }, new Error('busy'));
   const result = await extractTerms(contract, ask);

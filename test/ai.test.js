@@ -10,6 +10,7 @@ Object.assign(process.env, {
   VITE_FIREBASE_PROJECT_ID: 'fake-project',
   VITE_FIREBASE_APP_ID: '1:1:web:1',
   VITE_RECAPTCHA_SITE_KEY: '',
+  VITE_APPCHECK_DEBUG_TOKEN: '',
 });
 
 const realFetch = globalThis.fetch;
@@ -45,12 +46,12 @@ after(async () => {
 test('asks the main model for terms in a fixed shape', async () => {
   replies = [reply({ text: '{"contractType":"job","terms":[]}' })];
   assert.deepEqual(await ai.askForTerms('hello'), { contractType: 'job', terms: [] });
-  assert.match(requests[0].url, /gemini-3\.8-flash:generateContent/);
+  assert.match(requests[0].url, /gemini-4-hydrogen:generateContent/);
   const { responseMimeType, responseSchema } = requests[0].body.generationConfig;
   assert.equal(responseMimeType, 'application/json');
   assert.deepEqual(responseSchema.required, ['contractType', 'terms']);
   assert.deepEqual(responseSchema.properties.terms.items.required, ['kind', 'quotes']);
-  assert.equal(ai.lastRun.model, 'gemini-3.8-flash');
+  assert.equal(ai.lastRun.model, 'gemini-4-hydrogen');
 });
 
 test('uses the backup model when the main one is busy', async () => {
