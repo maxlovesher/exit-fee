@@ -1,0 +1,25 @@
+{
+  "name": "exit-fee",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "See what a contract costs to leave, on any day, before you sign it.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@fontsource/overpass": "^5.3.1",
+    "firebase": "^13.5.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6"
+  }
+}

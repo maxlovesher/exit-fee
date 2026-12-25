@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.firebase/
+*.log
+*.pdf
+.DS_Store
+
+# Team notes, kept off the public repo
+PLAN.md
+.claude/
+
+*.stackdump

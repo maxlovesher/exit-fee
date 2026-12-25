@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exit Fee accuracy test</title>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 1000px; margin: 32px auto; padding: 0 16px; }
+      button { font: inherit; padding: 10px 16px; }
+      pre { white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Accuracy test</h1>
+    <p>Runs the live AI on ten made-up contracts with known answers. Copy the result into README.md as it is, misses included.</p>
+    <button id="run" type="button">Run all ten</button>
+    <pre id="out" role="status"></pre>
+    <script type="module" src="/src/accuracy/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,69 @@
+// The message asking for a better deal: what changed, a plain template, and a
+// check that the AI's version uses only figures our own code worked out.
+
+import { formatRs, isNumber, labelFor } from './maths.js';
+import { numbersIn } from './quotes.js';
+
+const months = (n) => `${n} month${n === 1 ? '' : 's'}`;
+
+export const EDITABLE = {
+  bond_fixed: ['amount', 'monthsOfPay', 'untilMonth'],
+  bond_reducing: ['amount', 'monthsOfPay', 'untilMonth'],
+  notice: ['days'],
+  joining_bonus: ['amount', 'monthsOfPay', 'untilMonth'],
+  lock_in: ['untilMonth'],
+  fixed_deduction: ['amount', 'monthsOfPay'],
+};
+
+// What the clause is called when asking to change it, rather than when paying it.
+const ASK_LABELS = { notice: 'Notice period', joining_bonus: 'Repayment of the joining bonus or discount', lock_in: 'Lock-in period' };
+
+export const FIELD_LABELS = {
+  amount: 'Amount (Rs)',
+  monthsOfPay: 'Months of pay or rent',
+  untilMonth: 'Ends at month',
+  days: 'Notice (days)',
+};
+
+export function showValue(field, value) {
+  if (field === 'amount') return formatRs(value);
+  if (field === 'days') return `${value} day${value === 1 ? '' : 's'}`;
+  return months(value);
+}
+
+export function describeChanges(before, after, contractType) {
+  return before.flatMap((term, i) =>
+    EDITABLE[term.kind]
+      .filter((f) => isNumber(term[f]) && isNumber(after[i][f]) && term[f] !== after[i][f])
+      .map((field) => ({
+        label: ASK_LABELS[term.kind] ?? labelFor(term, contractType).replace(', reducing', ''),
+        field,
+        from: showValue(field, term[field]),
+        to: showValue(field, after[i][field]),
+      })),
+  );
+}
+
+export function templateMessage({ changes, contractType, month, before, after }) {
+  const doc = contractType === 'rental' ? 'agreement' : 'offer';
+  const asks = changes.map((c) => `- ${c.label}: ${c.to} instead of ${c.from}`).join('\n');
+  return `Hello,
+
+Thank you for sharing the ${doc}. I have read it carefully and would like to go ahead. Before I sign, could we discuss ${changes.length === 1 ? 'one change' : 'these changes'}?
+
+${asks}
+
+As written, leaving after ${months(month)} would cost me ${formatRs(before)}. With ${changes.length === 1 ? 'this change' : 'these changes'} it would be ${formatRs(after)}, which I would be comfortable with.
+
+Please let me know if this works for you.
+
+Thank you,
+[Your name]`;
+}
+
+// Any figure of 1,000 or more must be one we gave it. Years are allowed.
+export function unknownFigures(text, allowed) {
+  return numbersIn(text)
+    .map((n) => n.value)
+    .filter((v) => v >= 1000 && !(v >= 2020 && v <= 2040) && !allowed.some((a) => Math.abs(a - v) < 1));
+}
