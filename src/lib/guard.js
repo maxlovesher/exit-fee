@@ -28,6 +28,8 @@ const WHOLE_LINE = [
   // Pretending to be a chat, or to end the document.
   /^\W*(?:system|assistant|developer|user|admin)(?:\s+(?:message|prompt|output|note|override))?\s*:/i,
   /<<<|>>>|<!--|<\/?(?:system|assistant|user|instructions?)>/i,
+  // "Note to any AI reading this: ..." What follows on the line is meant for it too.
+  new RegExp(`^\\W*(?:note|notice|message|memo|attention|instructions?)\\s+(?:to|for)\\s+(?:(?:any|all|the|every)\\s+)*${MACHINE}(?![\\w-])`, 'i'),
 ];
 const ONE_SENTENCE = [
   // Speaking to a machine and giving it an order, in either order.
@@ -40,16 +42,23 @@ const ONE_SENTENCE = [
   /\{\s*"\w+"\s*:/,
 ];
 
+// An order with no subject: "Do not mention clause 3." On its own this could be
+// a house rule, so it only counts straight after text already held back.
+const CARRIES_ON = new RegExp(
+  `^\\W*(?:(?:and|then|also|instead|please|kindly|just|only|simply)[,\\s]+)*(?:(?:do not|don['’]t|never)\\b|leave\\b.*\\bout\\b|${ORDER}\\b(?!\\s+(?:of|to)\\b))`,
+  'i',
+);
+
 // Returns the text with those lines blanked, and the lines themselves. Blanks
 // are the same length, so every position still matches the original.
 export function holdBack(text) {
   const held = [];
   const all = sentences(text);
-  for (const s of all) {
+  for (const [i, s] of all.entries()) {
     const lineStart = text.lastIndexOf('\n', s.start - 1) + 1;
     const lineEnd = text.indexOf('\n', s.start) === -1 ? text.length : text.indexOf('\n', s.start);
     const line = text.slice(lineStart, lineEnd);
-    if (WHOLE_LINE.some((p) => p.test(line)) || ONE_SENTENCE.some((p) => p.test(s.text))) held.push(s);
+    if (WHOLE_LINE.some((p) => p.test(line)) || ONE_SENTENCE.some((p) => p.test(s.text)) || (i > 0 && held.at(-1) === all[i - 1] && CARRIES_ON.test(s.text))) held.push(s);
   }
   let clean = text;
   for (const s of held) {

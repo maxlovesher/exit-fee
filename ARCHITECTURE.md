@@ -97,7 +97,7 @@ Each step records the agent, the models tried, time taken, requests, tool calls 
 
 ## How to test it
 
-`npm test` runs 111 tests with fake AI answers. They cover the maths, quotes, hiding details, tool limits, the orchestrator, fallbacks, replies, and tricks.
+`npm test` runs 113 tests with fake AI answers. They cover the maths, quotes, hiding details, tool limits, the orchestrator, fallbacks, replies, and tricks.
 
 `/proof.html` on the dev server runs the live tests: accuracy, planted mistakes, trick contracts and goals. [RESULTS.md](RESULTS.md) has the results.
 

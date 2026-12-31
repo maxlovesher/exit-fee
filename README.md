@@ -49,7 +49,7 @@ Run on 31 December 2026 with the live AI, on made-up contracts we wrote ourselve
 | Reachable goals met | 8 of 8 | 8 of 8 |
 | Impossible goals refused | 2 of 2 | 2 of 2 |
 
-In the second run the AI chose 5 of the 8 answers, and plain code found the other 3. One new trick contract still fooled both AIs, but the app warned about the clause they skipped.
+In the second run the AI chose 5 of the 8 answers, and plain code found the other 3. One new trick contract still fooled both AIs, but the app warned about the clause they skipped. Later we found that part of an older trick could still reach the AIs. That is fixed too, and all ten tricks were run again with the same result.
 
 On the live site, a contract typically takes 13 seconds and a reply 10 seconds. [RESULTS.md](RESULTS.md) has every test, the bugs we found, and the limits of these numbers.
 
