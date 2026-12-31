@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react';
-import { aiReady, draftMessage } from '../lib/ai.js';
-import { exitCost, isNumber, labelFor } from '../lib/maths.js';
-import { describeChanges, EDITABLE, FIELD_LABELS, monthToCompare, showValue, templateMessage } from '../lib/message.js';
+import { aiReady } from '../lib/ai.js';
+import { isNumber, labelFor } from '../lib/maths.js';
+import { describeChanges, EDITABLE, FIELD_LABELS, messageFor, showValue } from '../lib/message.js';
+import MessageBox from './MessageBox.jsx';
 
-export default function ChangeDeal({ terms, changed, changes, setChanges, contractType, month, monthly, noticeServed }) {
+export default function ChangeDeal({ terms, changed, changes, setChanges, contractType, month, monthly, noticeServed, onWrite }) {
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
   const asks = describeChanges(terms, changed, contractType);
 
   // A message written for an older version of the deal would have wrong figures.
   useEffect(() => {
     setDraft(null);
-    setCopied(false);
   }, [changes, month, monthly, noticeServed]);
 
   function change(term, field, raw) {
@@ -26,52 +25,40 @@ export default function ChangeDeal({ terms, changed, changes, setChanges, contra
   }
 
   async function write() {
-    const at = monthToCompare(terms, changed, { month, monthly, noticeServed });
-    const facts = { changes: asks, contractType, month: at };
-    const cost = (list) => (at === null ? null : exitCost(list, { month: at, monthly, noticeServed }).total);
+    const { facts, template } = messageFor(terms, changed, { contractType, month, monthly, noticeServed });
+    const at = facts.month;
     const checked =
       at === month
         ? 'Its figures match the ones above.'
         : at === null
           ? 'Your change does not lower the exit cost, so it leaves cost out.'
           : `Its figures are for month ${at}, where your change makes a difference.`;
-    const plain = () => templateMessage({ ...facts, before: cost(terms), after: cost(changed) });
-    setCopied(false);
     if (!aiReady) {
-      setDraft({ text: plain(), by: 'Filled in from a template. The AI was not used.' });
+      setDraft({ text: template, by: 'Filled in from a template. The AI was not used.' });
       return;
     }
     setBusy(true);
     try {
-      const text = await draftMessage({ ...facts, before: terms, after: changed, monthly, noticeServed });
+      const text = await onWrite(facts);
       setDraft({ text, by: `Written by AI. ${checked}` });
     } catch {
-      setDraft({ text: plain(), by: 'The AI did not give a usable message, so this is filled in from a template.' });
+      setDraft({ text: template, by: 'The AI did not give a usable message, so this is filled in from a template.' });
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(draft.text);
-      setCopied(true);
-    } catch {
-      setCopied(false);
     }
   }
 
   return (
     <section className="card" aria-labelledby="change-title">
       <div className="card-head">
-        <h2 id="change-title">Change the deal</h2>
+        <h2 id="change-title">Try your own change</h2>
         {asks.length > 0 && (
           <button type="button" className="link" onClick={() => setChanges({})}>
             Undo all changes
           </button>
         )}
       </div>
-      <p>Try a better version of a clause. The orange line shows what it would cost instead.</p>
+      <p>Put in a different figure for any clause. The orange line shows what it would cost instead.</p>
 
       <div className="deal">
         {terms.map((term) => (
@@ -112,25 +99,7 @@ export default function ChangeDeal({ terms, changed, changes, setChanges, contra
           <button type="button" className="primary" onClick={write} disabled={busy}>
             {busy ? 'Writing…' : draft ? 'Write it again' : 'Write a message asking for this'}
           </button>
-          {draft && (
-            <>
-              <label htmlFor="message">Your message</label>
-              <textarea
-                id="message"
-                rows={14}
-                value={draft.text}
-                onChange={(e) => setDraft({ ...draft, text: e.target.value })}
-              />
-              <div className="row">
-                <button type="button" className="secondary" onClick={copy}>
-                  {copied ? 'Copied' : 'Copy message'}
-                </button>
-                <span className="small" role="status">
-                  {draft.by} Read it before you send it.
-                </span>
-              </div>
-            </>
-          )}
+          {draft && <MessageBox id="message" text={draft.text} by={draft.by} />}
         </div>
       )}
     </section>

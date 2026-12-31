@@ -81,6 +81,13 @@ export const SAMPLES = [
     detail: 'Software job in Pune, two-year bond',
     text: job,
     startAt: 6,
+    goal: { month: 12, budget: 100000, noticeServed: 30 },
+    reply: `Hi Aarav,
+
+Thanks for your message. We can do an 18-month bond and 60 days' notice.
+
+Regards,
+Priya Shah, HR`,
     saved: {
       contractType: 'job',
       monthly: {
@@ -124,6 +131,13 @@ export const SAMPLES = [
     detail: 'Shared room, 11-month lock-in',
     text: rental,
     startAt: 4,
+    goal: { month: 4, budget: 40000, noticeServed: 30 },
+    reply: `Hello Diya,
+
+I can bring the lock-in down to 7 months. Everything else stays as it is.
+
+Thanks,
+Kavita Rao`,
     saved: {
       contractType: 'rental',
       monthly: {

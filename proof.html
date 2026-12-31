@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exit Fee Agent proof tests</title>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 1000px; margin: 32px auto; padding: 0 16px; }
+      button { font: inherit; padding: 10px 16px; margin: 0 8px 8px 0; }
+      pre { white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Proof tests</h1>
+    <p>Runs the live AI on made-up contracts with known answers. The first result for each case is kept, misses included.</p>
+    <div id="parts"></div>
+    <button id="clear" type="button">Start over</button>
+    <pre id="out" role="status"></pre>
+    <script type="module" src="/src/accuracy/proof.js"></script>
+  </body>
+</html>

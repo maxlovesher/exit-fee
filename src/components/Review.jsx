@@ -11,7 +11,7 @@ const NAMES = {
   OTHER: ['word you added', 'words you added'],
 };
 
-export default function Review({ original, isSample, busy, error, onBack, onFind }) {
+export default function Review({ original, isSample, onBack, onNext }) {
   const [extra, setExtra] = useState([]);
   const [word, setWord] = useState('');
   const [edited, setEdited] = useState(null);
@@ -56,7 +56,6 @@ export default function Review({ original, isSample, busy, error, onBack, onFind
           value={text}
           onChange={(e) => setEdited(e.target.value)}
           spellCheck={false}
-          disabled={busy}
         />
       </div>
 
@@ -67,22 +66,14 @@ export default function Review({ original, isSample, busy, error, onBack, onFind
         {isSample && ' If the AI is busy, this sample uses saved terms instead.'}
       </p>
 
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
       <div className="row">
-        <button type="button" className="primary" disabled={busy || !text.trim()} onClick={() => onFind(text)}>
-          {busy ? 'Reading the clauses…' : 'Find the exit costs'}
+        <button type="button" className="primary" disabled={!text.trim()} onClick={() => onNext(text)}>
+          Next: set your goal
         </button>
-        <button type="button" className="secondary" disabled={busy} onClick={onBack}>
+        <button type="button" className="secondary" onClick={onBack}>
           Back
         </button>
       </div>
-      <p className="visually-hidden" role="status">
-        {busy ? 'Reading the clauses. This can take up to a minute.' : ''}
-      </p>
     </div>
   );
 }

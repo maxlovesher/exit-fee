@@ -1,23 +1,42 @@
 import { useEffect, useRef, useState } from 'react';
 import AddContract from './components/AddContract.jsx';
 import Review from './components/Review.jsx';
+import Goal from './components/Goal.jsx';
+import Plan from './components/Plan.jsx';
 import Questions from './components/Questions.jsx';
+import Disagree from './components/Disagree.jsx';
 import Results from './components/Results.jsx';
-import { aiReady, askForTerms } from './lib/ai.js';
-import { extractTerms, questionsFor } from './lib/extract.js';
-import { labelFor } from './lib/maths.js';
+import Trace from './components/Trace.jsx';
+import { extractTerms } from './lib/extract.js';
+import { liveAgents } from './lib/live.js';
+import { describeGoal, mergeChanges } from './lib/negotiate.js';
+import { createOrchestrator, dealOf } from './lib/orchestrator.js';
+import { SAMPLES } from './lib/samples.js';
+import { browserStore } from './lib/store.js';
+
+// What the chart and the total start with: the offer on the table, plus the ask.
+function shownDeal({ rounds, offer }) {
+  const round = rounds.at(-1);
+  const changes = mergeChanges(offer, round?.changes);
+  if (!Object.keys(changes).length) return null;
+  const theirs = Object.keys(offer).length > 0;
+  return { changes, label: !round?.changes ? 'With their offer' : theirs ? 'With their offer and your ask' : 'With this change' };
+}
+
+const withSaved = (sample) => sample && { id: sample.id, read: (text) => extractTerms(text, async () => sample.saved) };
 
 export default function App() {
-  const [step, setStep] = useState('add');
+  const [run, setRun] = useState({ phase: 'idle', steps: [] });
+  const [agent] = useState(() => createOrchestrator({ agents: liveAgents, store: browserStore, onChange: setRun }));
+  // Screens before a run starts. After that, the run's own phase decides.
+  const [screen, setScreen] = useState('add');
   const [original, setOriginal] = useState('');
   const [sample, setSample] = useState(null);
-  const [text, setText] = useState('');
-  const [result, setResult] = useState(null);
-  const [questions, setQuestions] = useState([]);
-  const [answers, setAnswers] = useState({});
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [cleaned, setCleaned] = useState('');
   const main = useRef(null);
+  // A failed reading goes back to the goal, where trying again starts.
+  const step = screen !== 'run' ? screen : { review: 'goal', negotiating: 'results', replying: 'results' }[run.phase] ?? run.phase;
+  const busy = screen === 'run' && ['reading', 'negotiating', 'replying'].includes(run.phase);
   const firstRender = useRef(true);
 
   // Each step replaces the last, so take the reader (and focus) to its top.
@@ -30,80 +49,142 @@ export default function App() {
     main.current?.focus({ preventScroll: true });
   }, [step]);
 
+  // Pick up where the last visit stopped.
+  useEffect(() => {
+    if (agent.resume()) open();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function open() {
+    setSample(SAMPLES.find((s) => s.id === agent.run.sampleId) ?? null);
+    setOriginal(agent.run.text);
+    setCleaned(agent.run.text);
+    setScreen('run');
+  }
+
   function addContract(contract, fromSample = null) {
     setOriginal(contract);
     setSample(fromSample);
-    setError('');
-    setStep('review');
+    setScreen('review');
   }
 
-  async function findTerms(cleaned) {
-    setBusy(true);
-    setError('');
-    try {
-      let found = null;
-      let source = 'live';
-      if (aiReady) {
-        try {
-          found = await extractTerms(cleaned, askForTerms);
-        } catch (err) {
-          if (!sample) throw err;
-        }
-      }
-      if (!found && sample) {
-        found = await extractTerms(cleaned, async () => sample.saved);
-        source = 'saved';
-      }
-      if (!found) throw new Error('The AI is not set up on this copy of the app, so only the two samples work.');
-
-      const next = questionsFor(found, (t) => labelFor(t, found.contractType));
-      setText(cleaned);
-      setResult({ ...found, source });
-      setQuestions(next);
-      setAnswers({});
-      setStep(next.length ? 'questions' : 'results');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+  function read(goal) {
+    setScreen('run');
+    agent.start(cleaned, withSaved(sample), goal);
   }
 
-  function restart() {
-    setResult(null);
-    setError('');
-    setStep('add');
+  function remove() {
+    agent.remove();
+    setOriginal('');
+    setSample(null);
+    setScreen('add');
   }
 
   return (
     <>
       <header className="top">
-        <button type="button" className="brand" onClick={restart} aria-label="Exit Fee, start again">
-          <span className="brand-tab" aria-hidden="true">↗</span> Exit Fee
+        <button type="button" className="brand" onClick={() => setScreen('add')} aria-label="Exit Fee Agent, start again">
+          <span className="brand-tab" aria-hidden="true">↗</span> Exit Fee Agent
         </button>
         {step !== 'add' && (
-          <button type="button" className="link" onClick={restart}>
+          <button type="button" className="link" onClick={() => setScreen('add')}>
             Use another contract
           </button>
         )}
       </header>
 
       <main ref={main} tabIndex={-1}>
-        {step === 'add' && <AddContract onAdd={addContract} initial={sample ? '' : original} />}
-        {step === 'review' && (
-          <Review original={original} isSample={Boolean(sample)} busy={busy} error={error} onBack={restart} onFind={findTerms} />
+        {step === 'add' && (
+          <AddContract
+            onAdd={addContract}
+            initial={sample ? '' : original}
+            saved={run.phase === 'idle' ? null : { onOpen: open, onRemove: remove }}
+          />
         )}
-        {step === 'questions' && (
-          <Questions
-            questions={questions}
-            onDone={(given) => {
-              setAnswers(given);
-              setStep('results');
+        {step === 'review' && (
+          <Review
+            original={original}
+            isSample={Boolean(sample)}
+            onBack={() => setScreen('add')}
+            onNext={(text) => {
+              setCleaned(text);
+              setScreen('goal');
             }}
           />
         )}
+        {step === 'goal' && (
+          <Goal
+            initial={(screen === 'run' ? run.goal : null) ?? sample?.goal}
+            isSample={Boolean(sample)}
+            error={screen === 'run' ? run.error : ''}
+            submitLabel="Read it and work it out"
+            onSubmit={read}
+            onSkip={() => read(null)}
+            onBack={() => setScreen('review')}
+          />
+        )}
+        {step === 'edit-goal' && (
+          <Goal
+            initial={run.goal ?? { month: sample?.startAt, noticeServed: run.answers.noticeServed }}
+            submitLabel="Work it out"
+            onSubmit={(goal) => {
+              setScreen('run');
+              agent.setGoal(goal);
+            }}
+            onBack={() => setScreen('run')}
+          />
+        )}
+        {step === 'reading' && (
+          <div className="narrow" role="status">
+            <h1>Reading your contract</h1>
+            <p className="lead">
+              Two AI models are reading it separately. This usually takes 5 to 20 seconds.
+              {run.goal && ` Your goal: ${describeGoal(run.goal)}`}
+            </p>
+          </div>
+        )}
+        {step === 'disagree' && (
+          <Disagree compared={run.compared} contractType={run.readings.first.contractType} onDecide={agent.decide} />
+        )}
+        {step === 'questions' && <Questions questions={run.questions} onDone={agent.answer} />}
         {step === 'results' && (
-          <Results result={result} text={text} answers={answers} startAt={sample?.startAt ?? 6} />
+          <Results
+            // Starts again when the agent settles on a change, to show it.
+            key={`${run.id} ${run.rounds.length} ${run.rounds.at(-1)?.status} ${JSON.stringify(run.offer)}`}
+            result={run.result}
+            text={run.text}
+            answers={run.answers}
+            startAt={run.goal?.month ?? sample?.startAt ?? 6}
+            served={dealOf(run).noticeServed}
+            shown={shownDeal(run)}
+            plan={
+              <Plan
+                goal={run.goal}
+                rounds={run.rounds}
+                contract={dealOf(run).terms}
+                contractType={run.result.contractType}
+                onEditGoal={() => setScreen('edit-goal')}
+                onAnswer={agent.reopen}
+                uncounted={run.result.uncounted?.length ?? 0}
+                exampleReply={run.rounds.length === 1 && !run.asked.length ? sample?.reply : null}
+                onReply={agent.reply}
+                onOffer={agent.correctOffer}
+              />
+            }
+            onWrite={agent.write}
+          />
+        )}
+        {screen === 'run' && (
+          <div className={step === 'results' ? 'after-results' : 'narrow after'}>
+            <Trace run={run} open={busy} />
+            {!busy && (
+              <p className="small">
+                This contract, with your details hidden, is saved in this browser only.{' '}
+                <button type="button" className="link" onClick={remove}>
+                  Delete this
+                </button>
+              </p>
+            )}
+          </div>
         )}
       </main>
 

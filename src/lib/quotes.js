@@ -45,7 +45,7 @@ const SCALE = { thousand: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, crore
 
 const wordPattern = `(?:${[...Object.keys(SMALL), 'hundred', ...Object.keys(SCALE)].join('|')})`;
 const NUMBER = new RegExp(
-  `(\\d[\\d,]*(?:\\.\\d+)?)(?:\\s*(${Object.keys(SCALE).join('|')}|k)\\b)?` +
+  `(\\d[\\d,]*(?:\\.\\d+)?)(?:\\s*(${Object.keys(SCALE).join('|')}|k|l)\\b)?` +
     `|\\b(${wordPattern}(?:(?:\\s+and\\s+|[\\s-]+)${wordPattern})*)\\b`,
   'gi',
 );
@@ -71,7 +71,7 @@ function wordsToNumber(words) {
 export function numbersIn(text) {
   const found = [];
   for (const m of text.matchAll(NUMBER)) {
-    const scale = m[2] ? (m[2].toLowerCase() === 'k' ? 1e3 : SCALE[m[2].toLowerCase()]) : 1;
+    const scale = m[2] ? ({ k: 1e3, l: 1e5 }[m[2].toLowerCase()] ?? SCALE[m[2].toLowerCase()]) : 1;
     const value = m[1] ? Number(m[1].replace(/,/g, '')) * scale : wordsToNumber(m[3]);
     const unit = text.slice(m.index + m[0].length).match(UNIT);
     found.push({ value, unit: unit ? unit[1].toLowerCase() : null });

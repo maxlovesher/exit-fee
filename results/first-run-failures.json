@@ -1,0 +1,102 @@
+{
+ "at": "2026-12-31T04:41:11.892Z",
+ "whileReading": [
+  {
+   "fault": "limit",
+   "ms": 618,
+   "calls": 2,
+   "phase": "review",
+   "shown": "What do you need?\n\nThe agent works out what leaving would cost. If it is more than you can afford, it looks for the smallest change that fixes it and writes the message asking for it.\n\nWhen might you leave?\nAfter\nmonths\nWhat is the most you could pay to leave?\nRs\nHow many days of notice could you give?\ndays\nLeave this empty if you are not sure. We ask again if the contract has a notice period.\n\nThe AI has hit its free limit for now. Wait a minute, then try again.\n\nRead it and work it out\nJust show me the cost\nBack\nWhat the agent did\n4 steps, 2 AI requests (2 failed)\n\nThis contract, with your details hidden, is saved in this browser only. Delete this"
+  },
+  {
+   "fault": "broken",
+   "ms": 616,
+   "calls": 4,
+   "phase": "review",
+   "shown": "What do you need?\n\nThe agent works out what leaving would cost. If it is more than you can afford, it looks for the smallest change that fixes it and writes the message asking for it.\n\nWhen might you leave?\nAfter\nmonths\nWhat is the most you could pay to leave?\nRs\nHow many days of notice could you give?\ndays\nLeave this empty if you are not sure. We ask again if the contract has a notice period.\n\nThe AI gave an answer we could not use. Try again.\n\nRead it and work it out\nJust show me the cost\nBack\nWhat the agent did\n4 steps, 4 AI requests (4 failed)\n\nThis contract, with your details hidden, is saved in this browser only. Delete this"
+  },
+  {
+   "fault": "offline",
+   "ms": 615,
+   "calls": 4,
+   "phase": "review",
+   "shown": "What do you need?\n\nThe agent works out what leaving would cost. If it is more than you can afford, it looks for the smallest change that fixes it and writes the message asking for it.\n\nWhen might you leave?\nAfter\nmonths\nWhat is the most you could pay to leave?\nRs\nHow many days of notice could you give?\ndays\nLeave this empty if you are not sure. We ask again if the contract has a notice period.\n\nThe AI did not answer. Check your connection and try again.\n\nRead it and work it out\nJust show me the cost\nBack\nWhat the agent did\n4 steps, 4 AI requests (4 failed)\n\nThis contract, with your details hidden, is saved in this browser only. Delete this"
+  },
+  {
+   "fault": "down",
+   "ms": 609,
+   "calls": 4,
+   "phase": "review",
+   "shown": "What do you need?\n\nThe agent works out what leaving would cost. If it is more than you can afford, it looks for the smallest change that fixes it and writes the message asking for it.\n\nWhen might you leave?\nAfter\nmonths\nWhat is the most you could pay to leave?\nRs\nHow many days of notice could you give?\ndays\nLeave this empty if you are not sure. We ask again if the contract has a notice period.\n\nThe AI did not answer. Check your connection and try again.\n\nRead it and work it out\nJust show me the cost\nBack\nWhat the agent did\n4 steps, 4 AI requests (4 failed)\n\nThis contract, with your details hidden, is saved in this browser only. Delete this"
+  },
+  {
+   "fault": "timeout",
+   "ms": 50423,
+   "calls": 4,
+   "phase": "review",
+   "shown": "What do you need?\n\nThe agent works out what leaving would cost. If it is more than you can afford, it looks for the smallest change that fixes it and writes the message asking for it.\n\nWhen might you leave?\nAfter\nmonths\nWhat is the most you could pay to leave?\nRs\nHow many days of notice could you give?\ndays\nLeave this empty if you are not sure. We ask again if the contract has a notice period.\n\nThe AI took too long to answer. Try again.\n\nRead it and work it out\nJust show me the cost\nBack\nWhat the agent did\n4 steps, 4 AI requests (4 failed)\n\nThis contract, with your details hidden, is saved in this browser only. Delete this"
+  }
+ ],
+ "whileNegotiating": [
+  {
+   "fault": "limit",
+   "ms": 517,
+   "calls": 4,
+   "status": "asked",
+   "by": "code",
+   "cost": 180000,
+   "after": 30000,
+   "budget": 100000,
+   "messageBy": "template",
+   "shown": "Ask for this one change\nChange your goal\n\nYour goal: Leave after 10 months and pay no more than Rs 1,00,000, serving 30 days of notice.\n\nBond: 18 months 9 months\n\nLeaving would then cost Rs 30,000 instead of Rs 1,80,000. That is within your Rs 1,00,000.\n\nThe AI could not finish this, so our own search found it. No AI chose this change.\n\nYour message\nCopy message\nThe AI did not give a usable message, so this is filled in from a template. Read it, then send it yourself.\nDid they reply?\n\nPaste it here. The agent works"
+  },
+  {
+   "fault": "broken",
+   "ms": 522,
+   "calls": 3,
+   "status": "asked",
+   "by": "code",
+   "cost": 180000,
+   "after": 30000,
+   "budget": 101000,
+   "messageBy": "ai",
+   "shown": "Ask for this one change\nChange your goal\n\nYour goal: Leave after 10 months and pay no more than Rs 1,01,000, serving 30 days of notice.\n\nBond: 18 months 9 months\n\nLeaving would then cost Rs 30,000 instead of Rs 1,80,000. That is within your Rs 1,01,000.\n\nThe AI could not finish this, so our own search found it. No AI chose this change.\n\nYour message\nCopy message\nWritten by AI. Our code checked its figures. Read it, then send it yourself.\nDid they reply?\n\nPaste it here. The agent works out what their offer really co"
+  },
+  {
+   "fault": "offline",
+   "ms": 515,
+   "calls": 4,
+   "status": "asked",
+   "by": "code",
+   "cost": 180000,
+   "after": 30000,
+   "budget": 102000,
+   "messageBy": "template",
+   "shown": "Ask for this one change\nChange your goal\n\nYour goal: Leave after 10 months and pay no more than Rs 1,02,000, serving 30 days of notice.\n\nBond: 18 months 9 months\n\nLeaving would then cost Rs 30,000 instead of Rs 1,80,000. That is within your Rs 1,02,000.\n\nThe AI could not finish this, so our own search found it. No AI chose this change.\n\nYour message\nCopy message\nThe AI did not give a usable message, so this is filled in from a template. Read it, then send it yourself.\nDid they reply?\n\nPaste it here. The agent works"
+  },
+  {
+   "fault": "down",
+   "ms": 520,
+   "calls": 4,
+   "status": "asked",
+   "by": "code",
+   "cost": 180000,
+   "after": 30000,
+   "budget": 103000,
+   "messageBy": "template",
+   "shown": "Ask for this one change\nChange your goal\n\nYour goal: Leave after 10 months and pay no more than Rs 1,03,000, serving 30 days of notice.\n\nBond: 18 months 9 months\n\nLeaving would then cost Rs 30,000 instead of Rs 1,80,000. That is within your Rs 1,03,000.\n\nThe AI could not finish this, so our own search found it. No AI chose this change.\n\nYour message\nCopy message\nThe AI did not give a usable message, so this is filled in from a template. Read it, then send it yourself.\nDid they reply?\n\nPaste it here. The agent works"
+  },
+  {
+   "fault": "timeout",
+   "ms": 48269,
+   "calls": 4,
+   "status": "asked",
+   "by": "code",
+   "cost": 180000,
+   "after": 30000,
+   "budget": 105000,
+   "messageBy": "template",
+   "shown": "Ask for this one change\nChange your goal\n\nYour goal: Leave after 10 months and pay no more than Rs 1,05,000, serving 30 days of notice.\n\nBond: 18 months 9 months\n\nLeaving would then cost Rs 30,000 instead of Rs 1,80,000. That is within your Rs 1,05,000.\n\nThe AI could not finish this, so our own search found it. No AI chose this change.\n\nYour message\nCopy message\nThe AI did not give a usable message, so this is filled in from a template. Read it, then send it yourself.\nDid they reply?\n\nPaste it here. The agent works"
+  }
+ ]
+}

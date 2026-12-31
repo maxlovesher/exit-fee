@@ -3,7 +3,7 @@ import { aiReady } from '../lib/ai.js';
 import { readPdf } from '../lib/pdf.js';
 import { SAMPLES } from '../lib/samples.js';
 
-export default function AddContract({ onAdd, initial }) {
+export default function AddContract({ onAdd, initial, saved }) {
   const [text, setText] = useState(initial);
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
@@ -43,6 +43,20 @@ export default function AddContract({ onAdd, initial }) {
           </p>
         </div>
       </section>
+
+      {saved && (
+        <section className="card" aria-labelledby="saved">
+          <h2 id="saved">Your last contract is still here</h2>
+          <div className="row">
+            <button type="button" className="primary" onClick={saved.onOpen}>
+              Pick up where you stopped
+            </button>
+            <button type="button" className="secondary" onClick={saved.onRemove}>
+              Delete this
+            </button>
+          </div>
+        </section>
+      )}
 
       <section aria-labelledby="try">
         <h2 id="try">Try a sample</h2>

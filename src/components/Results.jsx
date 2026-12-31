@@ -15,8 +15,10 @@ function today() {
   return toISO(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
 }
 
-export default function Results({ result, text, answers, startAt }) {
-  const { contractType, dropped, source } = result;
+// `plan` sits under the total. `shown` is the change to start with, if there is
+// one: { changes, label }.
+export default function Results({ result, text, answers, startAt, served, shown, plan, onWrite }) {
+  const { contractType, dropped, source, held = [], uncounted: missed = [] } = result;
   const rental = contractType === 'rental';
   // Figures the user filled in for clauses that left them out.
   const terms = useMemo(() => applyChanges(result.terms, answers.terms ?? {}), [result, answers]);
@@ -24,13 +26,14 @@ export default function Results({ result, text, answers, startAt }) {
   const [startDate, setStartDate] = useState(today);
   const [day, setDay] = useState(() => daysBetween(startDate, addMonths(startDate, startAt)));
   const [monthly, setMonthly] = useState(result.monthly?.amount ?? answers.monthly ?? null);
-  const [noticeServed, setNoticeServed] = useState(answers.noticeServed ?? 0);
-  const [changes, setChanges] = useState({});
+  const [noticeServed, setNoticeServed] = useState(served);
+  const [first] = useState(shown);
+  const [changes, setChanges] = useState(first?.changes ?? {});
   const [active, setActive] = useState(null);
 
   const changed = useMemo(() => applyChanges(terms, changes), [terms, changes]);
   const hasChanges = Object.keys(changes).length > 0;
-  const months = horizonMonths(terms, changed);
+  const months = Math.max(horizonMonths(terms, changed), startAt + 1);
 
   const before = useMemo(
     () => costSeries(terms, { startDate, months, monthly, noticeServed }),
@@ -44,12 +47,17 @@ export default function Results({ result, text, answers, startAt }) {
   if (!terms.length) {
     return (
       <div className="narrow">
-        <h1>No exit costs found</h1>
+        <h1>{missed.length ? 'We could not work out the cost' : 'No exit costs found'}</h1>
         <p className="lead">
-          {dropped.length
+          {missed.length
+            ? 'The AI found no cost, but the lines below look like one. Do not take this to mean that leaving is free.'
+            : dropped.length
             ? 'The AI suggested some costs, but none of them matched the contract text, so we left them out.'
             : 'We found no clause that charges you for leaving. Check that you added the whole contract, including any annexures.'}
         </p>
+        <SecondCheck check={result.check} />
+        <Missed lines={missed} />
+        <Held lines={held} />
         <Dropped dropped={dropped} contractType={contractType} />
       </div>
     );
@@ -92,6 +100,9 @@ export default function Results({ result, text, answers, startAt }) {
             clause check are real.
           </p>
         )}
+        <SecondCheck check={result.check} />
+        <Missed lines={missed} />
+        <Held lines={held} />
         {contractType === 'other' && (
           <p className="notice">
             This does not look like a job offer or a rental agreement, so some costs may be missing.
@@ -105,7 +116,7 @@ export default function Results({ result, text, answers, startAt }) {
               <h1 id="total">
                 <span>Leave on {dateFormat.format(parseDate(leaveDate))} and pay</span>
                 <strong>
-                  {!complete && <em>At least </em>}
+                  {(!complete || missed.length > 0) && <em>At least </em>}
                   {formatRs(total)}
                 </strong>
               </h1>
@@ -113,7 +124,7 @@ export default function Results({ result, text, answers, startAt }) {
           </section>
           {hasChanges && (
             <p className="plate">
-              With your change <strong>{formatRs(changedTotal)}</strong>
+              {first && changes === first.changes ? first.label : 'With your change'} <strong>{formatRs(changedTotal)}</strong>
               {total !== changedTotal && (
                 <span>
                   {formatRs(Math.abs(total - changedTotal))} {changedTotal < total ? 'less' : 'more'}
@@ -122,6 +133,8 @@ export default function Results({ result, text, answers, startAt }) {
             </p>
           )}
         </div>
+
+        {plan}
 
         <section className="card" aria-label="Exit cost by day">
           <ExitChart {...{ before, after, months, dayOfMonth, describe }} day={at} onDay={setDay} />
@@ -222,13 +235,71 @@ export default function Results({ result, text, answers, startAt }) {
         </section>
 
         <ChangeDeal
-          {...{ terms, changed, changes, setChanges, contractType, monthly, noticeServed }}
+          {...{ terms, changed, changes, setChanges, contractType, monthly, noticeServed, onWrite }}
           month={Math.round(month)}
         />
       </div>
 
       <ContractText text={text} terms={terms} active={active} />
     </div>
+  );
+}
+
+// Says plainly whether a second model really checked this.
+// Found by code, not by the AI, so a trick in the contract cannot hide them.
+function Missed({ lines }) {
+  if (!lines.length) return null;
+  return (
+    <div className="notice">
+      <strong>Not counted.</strong> {lines.length === 1 ? 'This line also seems' : 'These lines also seem'} to be about paying when you
+      leave. Check {lines.length === 1 ? 'it' : 'them'} yourself:
+      <ul>
+        {lines.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Held({ lines }) {
+  if (!lines.length) return null;
+  return (
+    <div className="notice">
+      <strong>This contract has text written to an AI, not to you.</strong> We did not show it to ours. Ask why it is there:
+      <ul>
+        {lines.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SecondCheck({ check }) {
+  if (check.status === 'agreed') {
+    return (
+      <p className="notice is-good">
+        <strong>Checked twice.</strong> Two AI models read the contract separately and{' '}
+        {check.agreed ? `agreed on ${check.agreed === 1 ? 'the cost' : `all ${check.agreed} costs`}.` : 'neither found a cost.'}
+      </p>
+    );
+  }
+  if (check.status === 'differed') {
+    return (
+      <p className="notice">
+        <strong>Checked twice.</strong> Two AI models agreed on {count(check.agreed, 'cost')} and differed on{' '}
+        {count(check.differences, 'point')}, which you settled.
+        {check.unsure > 0 && ' Where you were not sure, the higher cost is counted.'}
+      </p>
+    );
+  }
+  return (
+    <p className="notice">
+      <strong>{check.status === 'single' ? 'Read once.' : 'Second check not available.'}</strong>{' '}
+      {check.status === 'single' ? 'Only one of our two AI models answered' : 'Only one reading was used'}, so compare the
+      clauses with your contract yourself.
+    </p>
   );
 }
 

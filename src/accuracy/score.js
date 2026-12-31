@@ -3,7 +3,7 @@
 import { exitCost } from '../lib/maths.js';
 
 const FIGURES = ['amount', 'monthsOfPay', 'days', 'fromMonth', 'untilMonth'];
-const key = (t) => [t.kind, ...FIGURES.map((f) => t[f] ?? '-')].join(' ');
+export const key = (t) => [t.kind, ...FIGURES.map((f) => t[f] ?? '-')].join(' ');
 
 export function scoreContract(contract, result) {
   const left = result.terms.map(key);

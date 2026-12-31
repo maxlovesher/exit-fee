@@ -18,6 +18,9 @@ export const EDITABLE = {
 // What the clause is called when asking to change it, rather than when paying it.
 const ASK_LABELS = { notice: 'Notice period', joining_bonus: 'Repayment of the joining bonus or discount', lock_in: 'Lock-in period' };
 
+export const askLabel = (term, contractType) =>
+  ASK_LABELS[term.kind] ?? labelFor(term, contractType).replace(', reducing', '');
+
 export const FIELD_LABELS = {
   amount: 'Amount (Rs)',
   monthsOfPay: 'Months of pay or rent',
@@ -36,7 +39,7 @@ export function describeChanges(before, after, contractType) {
     EDITABLE[term.kind]
       .filter((f) => isNumber(term[f]) && isNumber(after[i][f]) && term[f] !== after[i][f])
       .map((field) => ({
-        label: ASK_LABELS[term.kind] ?? labelFor(term, contractType).replace(', reducing', ''),
+        label: askLabel(term, contractType),
         field,
         from: showValue(field, term[field]),
         to: showValue(field, after[i][field]),
@@ -58,18 +61,19 @@ export function monthToCompare(before, after, { month, monthly, noticeServed }) 
   return best;
 }
 
-export function templateMessage({ changes, contractType, month, before, after }) {
+// `isReply`: they have made an offer, and this asks for something more.
+export function templateMessage({ changes, contractType, month, before, after, isReply = false }) {
   const doc = contractType === 'rental' ? 'agreement' : 'offer';
   const asks = changes.map((c) => `- ${c.label}: ${c.to} instead of ${c.from}`).join('\n');
   const cost =
     month === null
       ? ''
       : `
-As written, leaving after ${months(month)} would cost me ${formatRs(before)}. With ${changes.length === 1 ? 'this change' : 'these changes'} it would be ${formatRs(after)}, which I would be comfortable with.
+${isReply ? 'With your offer' : 'As written'}, leaving after ${months(month)} would cost me ${formatRs(before)}. With ${changes.length === 1 ? 'this change' : 'these changes'} it would be ${formatRs(after)}, which I would be comfortable with.
 `;
   return `Hello,
 
-Thank you for sharing the ${doc}. I have read it carefully and would like to go ahead. Before I sign, could we discuss ${changes.length === 1 ? 'one change' : 'these changes'}?
+${isReply ? 'Thank you for getting back to me. I' : `Thank you for sharing the ${doc}. I have read it carefully and`} would like to go ahead. Before I sign, could we discuss ${changes.length === 1 ? `one ${isReply ? 'more ' : ''}change` : 'these changes'}?
 
 ${asks}
 ${cost}
@@ -77,6 +81,17 @@ Please let me know if this works for you.
 
 Thank you,
 [Your name]`;
+}
+
+// What the Writer needs, and the same message from the template in case it fails.
+export function messageFor(before, after, { contractType, month, monthly, noticeServed, isReply = false }) {
+  const at = monthToCompare(before, after, { month, monthly, noticeServed });
+  const changes = describeChanges(before, after, contractType);
+  const cost = (terms) => (at === null ? null : exitCost(terms, { month: at, monthly, noticeServed }).total);
+  return {
+    facts: { changes, contractType, month: at, before, after, monthly, noticeServed, isReply },
+    template: templateMessage({ changes, contractType, month: at, before: cost(before), after: cost(after), isReply }),
+  };
 }
 
 // Any figure of 1,000 or more must be one we gave it. Years are allowed.

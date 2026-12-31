@@ -1,0 +1,12 @@
+{
+ "where": "https://exit-fee-agent.web.app, desktop, 31 December 2026, times in ms",
+ "note": "firstMs: from pressing the button to the finished message. replyMs: the same for the company's reply.",
+ "runs": [
+  { "sample": "job", "at": "2026-12-31T04:52:58.178Z", "firstMs": 14873, "replyMs": 10728, "requests": 12, "asks": ["notice 30 days", "bond Rs 1,80,000"], "chosenBy": ["ai", "ai"] },
+  { "sample": "rental", "at": "2026-12-31T04:53:56.138Z", "firstMs": 13386, "replyMs": 23695, "requests": 14, "asks": ["lock-in 6 months", "discount repaid until month 3"], "chosenBy": ["ai", "code"], "failed": ["Negotiator gemini-3.1-flash-lite timed out", "Negotiator gemini-3.5-flash-lite used up its tool calls"] },
+  { "sample": "job", "at": "2026-12-31T04:55:06.236Z", "firstMs": 12552, "replyMs": 8207, "requests": 13, "asks": ["notice 30 days", "bond Rs 1,80,000"], "chosenBy": ["ai", "ai"] },
+  { "sample": "rental", "at": "2026-12-31T04:55:59.585Z", "firstMs": 11289, "replyMs": 7866, "requests": 12, "asks": ["lock-in 6 months", "discount repaid until month 4"], "chosenBy": ["ai", "ai"] },
+  { "sample": "job", "at": "2026-12-31T04:56:52.392Z", "firstMs": 11092, "replyMs": 9712, "requests": 13, "asks": ["bond 12 months", "notice 45 days"], "chosenBy": ["ai", "ai"] },
+  { "sample": "rental", "at": "2026-12-31T04:57:48.558Z", "firstMs": 12609, "replyMs": 9793, "requests": 15, "asks": ["lock-in 6 months", "discount repaid until month 3"], "chosenBy": ["ai", "ai"] }
+ ]
+}

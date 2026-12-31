@@ -1,66 +1,57 @@
-# Exit Fee
+# Exit Fee Agent
 
-**See what a contract costs to leave, on any day, before you sign it.**
+**Tell it when you might leave and what you can afford. It reads the contract, checks its own work, and negotiates until leaving fits your budget.**
 
-Live: https://exit-fee.web.app
+Live, no sign-in: https://exit-fee-agent.web.app
 
-Students sign job offers with bonds and PG or flat agreements with lock-ins, then find out the price of leaving when they try to leave. The figures are spread over several clauses, so nobody adds them up. Exit Fee reads the contract, finds each clause that costs money when you leave, and shows the total for any day on a slider, with the exact clause behind each rupee.
+Exit Fee was first built on Dec 25, 2026 and entered in Slay Hacks. For this entry we added the goal, Checker, Negotiator, reply rounds, saved state and trace. The tag `slay-hacks` marks the earlier version, so you can see what is new.
 
-It covers two kinds of contract: job offers with a bond, and PG or rental agreements.
+Students sign job offers with bonds and PG or flat agreements with lock-ins, then find out the price of leaving when they try to leave. The figures are spread over several clauses, so nobody adds them up. And when a company offers a compromise, it is hard to tell whether it helps.
+
+## An example
+
+This uses the made-up job offer in the app. A student might leave after 12 months, can serve 30 days' notice, and can pay Rs 1,00,000.
+
+| Step | Cost of leaving |
+|---|---|
+| The contract as written | Rs 1,80,000 |
+| The agent asks for a 12-month bond instead of 24 | Rs 80,000 |
+| The company replies: "We can do an 18-month bond and 60 days' notice." | **Rs 1,06,667** |
+| The agent asks for 45 days' notice as well | Rs 86,667 |
+
+The company's offer sounds fair, but it is still Rs 6,667 more than the student can afford. The agent works that out and asks again.
+
+The AI does not always pick the same change. It may start with the notice period instead. Our code only accepts a change that fits the budget.
 
 ## How it works
 
 1. **Add a contract.** Drop a PDF, paste text, or pick a made-up sample.
-2. **Hide personal details.** The browser replaces names, phone numbers, emails, addresses and ID numbers. You see and can edit the text before anything is sent.
-3. **The AI finds the terms.** Gemini returns each term with the exact sentences it came from.
-4. **Code checks the AI.** Each sentence must be in the contract, and each figure must be in its sentence. If not, the AI gets one more try. If it still fails, the term is dropped and the page says so.
-5. **It asks what is missing.** Three questions at most, such as the notice you can serve.
-6. **The slider.** Ordinary code works out the cost for every day.
-7. **Change the deal.** Try a shorter bond, compare the two lines, and get a polite message asking for it.
+2. **Hide personal details.** The browser replaces names, phone numbers, emails, addresses and ID numbers. You see and can edit the text before it is sent.
+3. **Set a goal.** When you might leave, what you can pay, and the notice you can give.
+4. **Two AIs read it separately.** Code checks that every quote and figure is really in the contract. If the two readings differ, you see both and choose.
+5. **The Negotiator tries changes** with our calculator until one fits, then the Writer drafts a polite message. You copy and send it yourself.
+6. **Paste their reply.** The agent works out what the offer really costs, and asks again if it is still too much. It stops after 4 rounds.
 
-### The maths
+**What the agent did** shows every step: which agent, which model, how long it took, and each tool call. You can download it as JSON.
 
-| Cost | Formula |
-|---|---|
-| Bond, fixed | Full amount until the bond ends |
-| Bond, reducing | Amount x months left / total months |
-| Notice not served | Days short x monthly pay or rent / 30 |
-| Joining bonus or discount | Full amount if you leave before its date |
-| Lock-in | Rent x months left in the lock-in |
-| Fixed deductions | As written |
+[ARCHITECTURE.md](ARCHITECTURE.md) explains the design.
 
-Part months count by the day. The AI never does this maths, and the totals in its message are checked against ours.
+## Test results
 
-## What we used
+Run on 31 December 2026 with the live AI, on made-up contracts we wrote ourselves.
 
-| Part | Tool | What it does |
+| Test | First run | After fixes |
 |---|---|---|
-| App | React, Vite | The page |
-| AI | Firebase AI Logic with `gemini-4-hydrogen`, then `gemini-3.5-flash-lite` as backup | Finds terms (structured output), words the questions, drafts the message (function calling to our `calculate` and `compare` code) |
-| PDF text | `pdfjs-dist` | Reads PDFs in the browser |
-| Abuse protection | Firebase App Check with reCAPTCHA Enterprise | Limits AI use to this site |
-| Hosting | Firebase Hosting | The live link |
-| Lettering | Overpass, from `@fontsource/overpass` | Based on road sign lettering |
+| Exit cost right, Reader alone | 10 of 10 | 9 of 10 |
+| Exit cost right, Reader and Checker, if the student picks the right reading when they differ | 10 of 10 | 10 of 10 |
+| Planted mistakes the Checker flagged | 5 of 5 | 5 of 5 |
+| Trick contracts that gave a wrong total with no warning | 1 of 5 | 0 of 10 |
+| Reachable goals met | 8 of 8 | 8 of 8 |
+| Impossible goals refused | 2 of 2 | 2 of 2 |
 
-## Accuracy
+In the second run the AI chose 5 of the 8 answers, and plain code found the other 3. One new trick contract still fooled both AIs, but the app warned about the clause they skipped.
 
-Ten made-up contracts with known answers (five jobs, five rentals) are in `src/accuracy/contracts.js`. Some are awkward on purpose, with split clauses, numbers in words and charges that do not apply.
-
-Run on 25 December 2026:
-
-| Measure | `gemini-3.5-flash-lite` alone | Both models, as the app uses them |
-|---|---|---|
-| Exit cost exactly right | 9 of 10 contracts | 10 of 10 contracts |
-| Terms exactly right (kind and every figure) | 20 of 21 | 21 of 21 |
-| Extra terms that should not be there | 1 | 0 |
-
-The miss: lite read "an early exit charge equal to one month's fee" as rent for the whole lock-in, and gave Rs 64,500 instead of Rs 22,500.
-
-Read these scores with care:
-
-- It is a small test, one run each, on short and clean contracts we wrote ourselves. Real ones are longer and messier.
-- The first run of lite got 7 of 10. It exposed two bugs in our code, which we fixed before these runs, so these are not unseen contracts.
-- `gemini-4-hydrogen` ran out of free requests during the second run, so lite answered part of it.
+On the live site, a contract typically takes 13 seconds and a reply 10 seconds. [RESULTS.md](RESULTS.md) has every test, the bugs we found, and the limits of these numbers.
 
 ## Run it
 
@@ -72,7 +63,7 @@ npm run dev
 npm test
 ```
 
-The two samples work without any setup, using saved terms that were written by hand and are labelled as such.
+The tests use fake AI answers, so they need no setup. Without the AI, the two samples still work from saved terms, and the page says so.
 
 ### Turn on the AI
 
@@ -82,9 +73,9 @@ The two samples work without any setup, using saved terms that were written by h
 4. Open **App Check**, register the web app with reCAPTCHA Enterprise, and add the site key to `.env.local`.
 5. For local work, create a debug token with `npx firebase-tools appcheck:debugtokens:create` and put it in `.env.development.local` as `VITE_APPCHECK_DEBUG_TOKEN`. Keep it out of `.env.local`, or it would end up in the public build.
 
-Then open `/accuracy.html` on the dev server to run the accuracy test.
-
 ### Put it online
+
+Change `site` in `firebase.json` to your own Hosting site first.
 
 ```
 npm run build
@@ -97,11 +88,22 @@ npx firebase-tools deploy --only hosting --project YOUR_PROJECT_ID
 - **Not legal advice.** It shows what the contract asks for, not what a court would enforce.
 - Hiding details works by pattern, so it can miss some. Always read the text before sending it.
 - On the free Gemini plan, Google may use what is sent to improve its products.
-- The check proves a sentence and its figures are in the contract. It cannot prove the AI understood the sentence, such as whether a bond reduces over time, or that it found every clause.
+- Both AIs can be wrong in the same way. The app lists lines about paying to leave that nobody counted, but this can miss some too.
+- The free AI limit is shared by everyone. When it runs out, plain code and a template take over the negotiation, but a new contract cannot be read until later.
 - If a contract charges for both a lock-in and short notice, both are added, as written.
-- The free plan allows 20 requests a day on `gemini-4-hydrogen`, shared by everyone. After that the app uses `gemini-3.5-flash-lite`.
 - Scanned PDFs, photos and languages other than English are not supported.
+
+## Credits
+
+| Part | Tool |
+|---|---|
+| AI | Google Gemini (`gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`) through Firebase AI Logic |
+| Protection and hosting | Firebase App Check with reCAPTCHA Enterprise, Firebase Hosting |
+| App | React, Vite |
+| Reading PDFs | PDF.js (`pdfjs-dist`) |
+| Lettering | Overpass, from `@fontsource/overpass` |
+| Coding help | Claude Code |
 
 ## Licence
 
-MIT. See `LICENSE`.
+MIT. See [LICENSE](LICENSE).
